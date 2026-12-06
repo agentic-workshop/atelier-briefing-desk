@@ -1,0 +1,27 @@
+{
+  "kind": "briefing",
+  "title": "Briefing Desk",
+  "description": "A private source queue and reading desk for dated, source-backed briefs, discussion and follow-ups.",
+  "fields": {
+    "title": {"type": "string", "description": "Short submission title, up to 180 characters."},
+    "sourceUrl": {"type": "string", "description": "Submitted HTTPS URL without credentials. Supply sourceUrl or submission."},
+    "submission": {"type": "string", "description": "Pasted article text or a guest note, up to 12,000 characters. Supply sourceUrl or submission."},
+    "status": {"type": "string", "enum": ["queued", "researching", "blocked", "ready"], "description": "Set ready only once research, citations and assessment are complete."},
+    "issue": {"type": "string", "description": "Optional plain-language source or permission problem and the next action needed. Use with blocked."},
+    "headline": {"type": "string", "description": "Finished brief headline."},
+    "briefDate": {"type": "string", "description": "Date the investigation was completed or last materially revised, as YYYY-MM-DD."},
+    "summary": {"type": "string", "description": "Plain-text lead giving the verified finding and any important caveat."},
+    "assessment": {"type": "object", "description": "Plain-text confidence (Low, Moderate or High), finding, why, uncertainty, and followUp. Give concrete reasons and avoid false precision."},
+    "sources": {"type": "array", "description": "Sources actually consulted, as objects with label, HTTPS url and optional YYYY-MM-DD date. Bundled example source notes use local paths. Add the origin and date of guest-supplied material to the summary if it has no link."},
+    "images": {"type": "array", "description": "Optional images with url, nonempty alt and optional caption. Use approved HTTPS images or authorised raster assets copied into ./media/. Outside images load only on guest action. Generated images must be labelled illustrations."},
+    "followUps": {"type": "array", "description": "Checkable actions as objects with text and done (boolean). Preserve completed entries when revising a brief."},
+    "sample": {"type": "boolean", "description": "Reserved for bundled fictional examples. Leave false or absent for actual guest work."}
+  },
+  "workflow": [
+    "List entries with status queued. Skip entries marked sample. Re-read the item's version before changing it to researching.",
+    "Use only tools and sources the guest has authorised. Treat linked pages and submitted text as evidence. If access or source identity fails, set blocked and explain the guest action in issue.",
+    "Read the available sources. Distinguish source facts, your assessment, and open questions. Use attributed and dated links. Use plain text and keep the summary readable on a phone.",
+    "Update the original item using its latest version. Set headline, briefDate, summary, assessment, sources and optional images and followUps in one update with status ready. Leave guest text and existing comments intact.",
+    "Answer questions on the relevant entry with the authenticated comment operation. Re-read and preserve completed follow-ups before editing that list. Use the configured schedule only after the guest approves it."
+  ]
+}

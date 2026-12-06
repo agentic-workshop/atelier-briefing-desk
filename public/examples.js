@@ -1,0 +1,55 @@
+export const examples = [
+  {
+    id: 'example-ferry',
+    title: 'Ferry landing service note',
+    status: 'ready',
+    sample: true,
+    headline: 'Quiet hours at the ferry landing',
+    briefDate: '2025-01-28',
+    summary: 'Two weeks of stop-start ferry service have made the evening crossing unreliable. The operator recently restored the early evening departure, but passengers still need a plan for the final boat.',
+    assessment: {
+      confidence: 'Moderate',
+      finding: 'The landing records support a service slowdown after the storms. They cover departures from one dock, leaving the longer-term effect on the crossing unclear.',
+      why: 'The last sailing is the only scheduled evening connection to the east bank. A missed departure adds a 40-minute road journey for people with access to a car.',
+      uncertainty: 'The operator has yet to publish the attendance count. The log cannot show whether fewer people travelled or shifted to earlier sailings.',
+      followUp: 'Check the next service notice before treating the early evening departure as dependable.',
+    },
+    sources: [
+      { label: 'Ferry desk log', url: './sample-sources.html#ferry-log', date: '2025-01-27' },
+      { label: 'Operator service note', url: './sample-sources.html#ferry-notice', date: '2025-01-28' },
+    ],
+    images: [
+      {
+        url: './media/ferry-landing.jpg',
+        alt: 'A timber ferry shelter and wet landing beside a misty river.',
+        caption: 'Illustration of the fictional ferry landing.',
+      },
+    ],
+    followUps: [{ text: 'Review the next service notice.', done: false }],
+  },
+  {
+    id: 'example-archive',
+    title: 'Saturday archive visits',
+    status: 'ready',
+    sample: true,
+    headline: 'A Saturday opening for the town archive',
+    briefDate: '2025-01-17',
+    summary: 'The town archive will try a Saturday morning opening on three dates. The pilot reserves four places each morning for people who book ahead.',
+    assessment: {
+      confidence: 'High',
+      finding: 'The archive’s pilot notice gives three dates and the booking limit. The notice confirms the pilot only.',
+      why: 'Residents who work during the week will have a chance to consult the original records.',
+      uncertainty: 'The notice gives no dates beyond February. Availability for the first session is unknown.',
+      followUp: 'Ask the archive what usage would support extending the opening.',
+    },
+    sources: [{ label: 'Archive pilot notice', url: './sample-sources.html#archive-notice', date: '2025-01-17' }],
+    followUps: [{ text: 'Look for the pilot feedback notice in March.', done: false }],
+  },
+  {
+    id: 'example-platform',
+    title: 'Platform access during market setup',
+    submission: 'The printed market programme gives an earlier start for setup. Check if passengers can still reach the platform from the ramp.',
+    status: 'queued',
+    sample: true,
+  },
+];

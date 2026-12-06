@@ -2,17 +2,22 @@
 
 Briefing Desk is a private, mobile-first Site pattern. The guest queues an HTTPS source, article text or a note. The Dot investigates it in scope and updates that same entry with a dated brief, linked sources, an assessment and any follow-ups. Both can use the entry’s discussion.
 
+## Commissioned use
+
+Guests and their Dots may use and adapt this reference to build their own private ChatGPT Site. This statement does not grant an additional open-source license.
+
 ## Run locally
 
-From The Continental, use the shared packager to create a standalone copy. It adds the authenticated Site and Dot runtime that the frontend imports.
+Clone the independent starter repository at a reviewed revision and use Node.js 22.13 or later. From the clone root:
 
 ```sh
-node reference-apps/tools/prepare.mjs --app briefing /tmp/continental-briefing
-cd /tmp/continental-briefing/briefing
 npm start -- --port 4173
 ```
 
-See the generated `HOSTING.md` for platform configuration. Live guest ownership, Site installation and scheduled Dot access require separate verification in the private Site.
+The preview runs on loopback, uses synthetic fixtures, and stores local data in `.data/desk.sqlite`. Open the printed URL, add a sample item, refresh, then restart the server and confirm the item persists. In another terminal, run `npm run build`. The build creates a Worker and D1 migration in `dist/`; it does not deploy or establish authentication. No external packages are required.
+
+
+For owner-private deployment, review [HOSTING.md](HOSTING.md) in the standalone package and verify authentication, persistence, Dot access and phone installation on the actual service and devices. Public source does not make an owner's Site or data public. Continue development in Codex Cloud by connecting the independent repository and using the same clone-root commands; review changes and deployment permissions before release.
 
 ## Dot workflow
 

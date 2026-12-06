@@ -212,7 +212,7 @@ function openStory(id) {
   main.querySelector('#story-headline')?.focus();
 }
 
-function changeStory(offset, fromButton = false) {
+function changeStory(offset, from = 'swipe') {
   const briefs = readingItems().filter(isReady);
   const current = briefs.findIndex(item => item.id === selectedStory);
   const next = briefs[current + offset];
@@ -220,31 +220,42 @@ function changeStory(offset, fromButton = false) {
   setNotice('');
   selectedStory = next.id;
   render();
+  const headline = main.querySelector('#story-headline');
+  if (from === 'footer') {
+    headline.scrollIntoView({ block: 'start' });
+    headline.focus({ preventScroll: true });
+    return;
+  }
   const storyNav = main.querySelector('.story-nav');
   if (storyNav && storyNav.getBoundingClientRect().top < 0) storyNav.scrollIntoView({ block: 'start' });
-  if (!fromButton) return;
+  if (from !== 'toolbar') return;
   const repeat = main.querySelector(offset > 0 ? '#next-story' : '#previous-story');
   if (repeat && !repeat.disabled) repeat.focus({ preventScroll: true });
-  else main.querySelector('#story-headline').focus({ preventScroll: true });
+  else headline.focus({ preventScroll: true });
+}
+
+function storyNeighbors(position, count, from) {
+  const previous = button();
+  previous.id = from === 'toolbar' ? 'previous-story' : 'previous-story-footer';
+  const previousArrow = element('span', 'story-arrow', '←');
+  previousArrow.setAttribute('aria-hidden', 'true');
+  previous.append(previousArrow, 'Previous');
+  previous.disabled = position === 0;
+  previous.addEventListener('click', () => changeStory(-1, from));
+  const next = button('', 'button primary');
+  next.id = from === 'toolbar' ? 'next-story' : 'next-story-footer';
+  const nextArrow = element('span', 'story-arrow', '→');
+  nextArrow.setAttribute('aria-hidden', 'true');
+  next.append('Next', nextArrow);
+  next.disabled = position === count - 1;
+  next.addEventListener('click', () => changeStory(1, from));
+  return [previous, next];
 }
 
 function renderNavigator(position, count) {
   const nav = element('nav', 'story-nav');
   nav.setAttribute('aria-label', 'Browse briefs');
-  const previous = button();
-  previous.id = 'previous-story';
-  const previousArrow = element('span', 'story-arrow', '←');
-  previousArrow.setAttribute('aria-hidden', 'true');
-  previous.append(previousArrow, 'Previous');
-  previous.disabled = position === 0;
-  previous.addEventListener('click', () => changeStory(-1, true));
-  const next = button('', 'button primary');
-  next.id = 'next-story';
-  const nextArrow = element('span', 'story-arrow', '→');
-  nextArrow.setAttribute('aria-hidden', 'true');
-  next.append('Next', nextArrow);
-  next.disabled = position === count - 1;
-  next.addEventListener('click', () => changeStory(1, true));
+  const [previous, next] = storyNeighbors(position, count, 'toolbar');
   const indicator = element('div', 'story-position', `Story ${position + 1} of ${count}`);
   indicator.setAttribute('aria-live', 'polite');
   if (count <= 8) {
@@ -510,9 +521,12 @@ function viewHeading(title) {
   return heading;
 }
 
-function renderStory(briefs, position) {
-  const toolbar = element('div', 'reading-toolbar');
-  const back = button(`Back to ${viewTitles[view]}`);
+function backToBriefs() {
+  const back = button('', 'button reading-back');
+  back.setAttribute('aria-label', `Back to ${viewTitles[view]}`);
+  const arrow = element('span', 'story-arrow', '←');
+  arrow.setAttribute('aria-hidden', 'true');
+  back.append(arrow, viewTitles[view]);
   back.addEventListener('click', () => {
     const previousId = selectedStory;
     selectedStory = undefined;
@@ -521,10 +535,22 @@ function renderStory(briefs, position) {
     const target = document.getElementById(`open-story-${previousId}`) ?? main.querySelector('#desk-view-heading');
     target?.focus();
   });
-  toolbar.append(back, renderReadActions(briefs[position], 'story-headline'));
+  return back;
+}
+
+function renderStory(briefs, position) {
+  const toolbar = element('div', 'reading-toolbar');
+  toolbar.append(backToBriefs(), renderReadActions(briefs[position], 'story-headline'));
   const article = renderArticle(briefs[position]);
-  if (briefs.length > 1) main.replaceChildren(toolbar, renderNavigator(position, briefs.length), article);
-  else main.replaceChildren(toolbar, article);
+  const footer = element('nav', 'reading-footer');
+  footer.setAttribute('aria-label', 'After reading');
+  footer.append(backToBriefs());
+  if (briefs.length > 1) {
+    footer.append(...storyNeighbors(position, briefs.length, 'footer'));
+    main.replaceChildren(toolbar, renderNavigator(position, briefs.length), article, footer);
+  } else {
+    main.replaceChildren(toolbar, article, footer);
+  }
 }
 
 function appendQueueField(list, label, value) {

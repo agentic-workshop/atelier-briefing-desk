@@ -102,8 +102,9 @@ button:disabled { cursor: default; opacity: .46; }
   align-items: center;
   justify-content: space-between;
   gap: .5rem .65rem;
-  margin: .9rem 0 1.2rem;
+  margin: .75rem 0 .85rem;
 }
+.reading-back { white-space: nowrap; }
 .read-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .65rem; }
 .read-state { color: var(--muted); font: 650 .79rem/1.35 var(--font-ui); }
 .read-state.unread { color: var(--accent); }
@@ -114,7 +115,7 @@ button:disabled { cursor: default; opacity: .46; }
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: .6rem;
-  margin: .9rem 0 1.5rem;
+  margin: .75rem 0 1rem;
 }
 .story-nav button:first-child { justify-self: start; }
 .story-nav button:last-child { justify-self: end; }
@@ -124,6 +125,17 @@ button:disabled { cursor: default; opacity: .46; }
 .story-dot.current { background: var(--accent); }
 .story-arrow { font-size: 1.18em; }
 .story { touch-action: pan-y pinch-zoom; }
+.story h1 { scroll-margin-block-start: .75rem; }
+.reading-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .35rem;
+  margin-block-start: .55rem;
+  padding-block-start: .8rem;
+  border-block-start: 1px solid var(--rule);
+}
+.reading-footer .reading-back { margin-inline-end: auto; }
 .article-meta {
   display: flex;
   flex-wrap: wrap;
@@ -261,8 +273,25 @@ textarea { resize: vertical; }
   dialog { inset-block: 0; margin: auto; border-radius: 1rem; padding-inline: 1.4rem; }
 }
 
+@media (max-width: 37.99rem) {
+  .desk-nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-block-start: .35rem;
+  }
+  .desk-nav button {
+    min-width: 0;
+    padding-inline: .25rem;
+    font-family: var(--font-ui);
+    font-size: 1rem;
+    white-space: nowrap;
+  }
+}
+
 @media (max-width: 22rem) {
   .desk-shell { padding-inline: .75rem; }
+  .reading-toolbar, .reading-toolbar .read-actions { gap: .35rem; }
+  .reading-toolbar .button, .reading-footer .button { padding-inline: .65rem; }
   .story-nav { gap: .34rem; }
   .story-nav .button { padding-inline: .55rem; }
 }

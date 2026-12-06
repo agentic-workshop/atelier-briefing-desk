@@ -23,6 +23,8 @@ For owner-private deployment, review [HOSTING.md](HOSTING.md) in the standalone 
 
 Read `public/desk.json` for the field descriptions and write sequence. Create a submission with `status: "queued"`, or list the existing queue and update an original submission by ID and displayed version. Skip sample rows in scheduled work. Set `blocked` with an actionable `issue` when a source or permission is missing. After gathering evidence, update the entry with its completed brief and change its status to `ready` in that same write. Use the comment operation for replies. Keep the source submission and its discussion with the original entry.
 
+Inbox shows unread entries. History shows every entry with its current read status, and Queue shows ongoing investigations. Open an item to read or discuss it. Choose **Mark as read** or **Mark as unread** to save its status. New and older items with no stored read status start unread. The Dot leaves read status absent when creating items and preserves the guest’s choice when updating them.
+
 The seeded ferry and archive briefs use labelled fictional source notes. The ferry image is an original generated illustration for that fictional example. Use packaged raster images or permission-checked HTTPS image links with nonempty alt text. The app asks before it loads an outside image.
 
 ## Apply guest style
@@ -31,4 +33,4 @@ Set the approved type, palette, contrast and proportions in `public/theme.css`. 
 
 ## Verify
 
-Queue a source on a narrow screen. Use the authenticated Dot operation to finish the same entry, reload, and verify that the new story retains its discussion. Move between stories with a horizontal swipe or Previous and Next. Save a guest comment and check off a follow-up, then close and reopen the app to verify persistence. Test the empty and blocked queues, refused authentication, and installation on iOS and Android separately.
+Queue a source on a narrow screen. Use the authenticated Dot operation to finish the same entry, reload, and verify that the new story retains its discussion. Move between stories with a horizontal swipe or Previous and Next. Mark an entry as read and confirm it leaves Inbox and remains in History. Mark it as unread from History and confirm it returns to Inbox. Save a guest comment and check off a follow-up, then close and reopen the app to verify persistence. Test the empty and blocked queues, refused authentication, and installation on iOS and Android separately.

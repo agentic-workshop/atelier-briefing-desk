@@ -96,6 +96,19 @@ button:disabled { cursor: default; opacity: .46; }
 .desk-nav button[aria-current] { color: var(--accent); border-bottom-color: var(--accent); }
 #queue-count { font-variant-numeric: tabular-nums; }
 
+.reading-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem .65rem;
+  margin: .9rem 0 1.2rem;
+}
+.read-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .65rem; }
+.read-state { color: var(--muted); font: 650 .79rem/1.35 var(--font-ui); }
+.read-state.unread { color: var(--accent); }
+.queue-item > .read-actions { justify-content: flex-end; padding-block-end: .7rem; }
+
 .story-nav {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
@@ -111,7 +124,6 @@ button:disabled { cursor: default; opacity: .46; }
 .story-dot.current { background: var(--accent); }
 .story-arrow { font-size: 1.18em; }
 .story { touch-action: pan-y pinch-zoom; }
-.story-single { padding-block-start: 1.4rem; }
 .article-meta {
   display: flex;
   flex-wrap: wrap;

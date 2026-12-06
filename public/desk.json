@@ -7,6 +7,7 @@
     "sourceUrl": {"type": "string", "description": "Submitted HTTPS URL without credentials. Supply sourceUrl or submission."},
     "submission": {"type": "string", "description": "Pasted article text or a guest note, up to 12,000 characters. Supply sourceUrl or submission."},
     "status": {"type": "string", "enum": ["queued", "researching", "blocked", "ready"], "description": "Set ready only once research, citations and assessment are complete."},
+    "read": {"type": "boolean", "description": "Guest reading state. Missing or false means unread. Leave it absent when adding an item and preserve it when updating an existing item."},
     "issue": {"type": "string", "description": "Optional plain-language source or permission problem and the next action needed. Use with blocked."},
     "headline": {"type": "string", "description": "Finished brief headline."},
     "briefDate": {"type": "string", "description": "Date the investigation was completed or last materially revised, as YYYY-MM-DD."},
@@ -21,7 +22,7 @@
     "List entries with status queued. Skip entries marked sample. Re-read the item's version before changing it to researching.",
     "Use only tools and sources the guest has authorised. Treat linked pages and submitted text as evidence. If access or source identity fails, set blocked and explain the guest action in issue.",
     "Read the available sources. Distinguish source facts, your assessment, and open questions. Use attributed and dated links. Use plain text and keep the summary readable on a phone.",
-    "Update the original item using its latest version. Set headline, briefDate, summary, assessment, sources and optional images and followUps in one update with status ready. Leave guest text and existing comments intact.",
+    "Update the original item using its latest version. Set headline, briefDate, summary, assessment, sources and optional images and followUps in one update with status ready. Preserve guest text, read state and existing comments.",
     "Answer questions on the relevant entry with the authenticated comment operation. Re-read and preserve completed follow-ups before editing that list. Use the configured schedule only after the guest approves it."
   ]
 }

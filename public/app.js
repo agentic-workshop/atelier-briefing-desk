@@ -3,7 +3,8 @@ import { examples } from './examples.js';
 
 const main = document.querySelector('#desk');
 const addButton = document.querySelector('#open-submit');
-const briefsTab = document.querySelector('#tab-briefs');
+const inboxTab = document.querySelector('#tab-inbox');
+const historyTab = document.querySelector('#tab-history');
 const queueTab = document.querySelector('#tab-queue');
 const queueCount = document.querySelector('#queue-count');
 const notice = document.querySelector('#notice');
@@ -26,7 +27,10 @@ const localTimes = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyl
 let desk;
 let items = [];
 let serializedItems;
-let view = 'briefs';
+const viewTabs = { inbox: inboxTab, history: historyTab, queue: queueTab };
+const viewTitles = { inbox: 'Inbox', history: 'History', queue: 'Queue' };
+
+let view = 'inbox';
 let selectedStory;
 let expandedQueueId;
 let finishedStoryId;
@@ -132,9 +136,8 @@ function isReady(item) {
   return item.status === 'ready' && item.headline && item.summary;
 }
 
-function activeBriefs() {
-  return items
-    .filter(isReady)
+function readingItems() {
+  return items.filter(item => view === 'history' || !isRead(item))
     .sort((first, second) => String(second.briefDate ?? second.createdAt ?? '')
       .localeCompare(String(first.briefDate ?? first.createdAt ?? '')));
 }
@@ -144,18 +147,73 @@ function queuedItems() {
 }
 
 function setView(next) {
-  if (view === next) return;
-  if (next === 'briefs') {
-    selectedStory = undefined;
-    clearFinished();
-  }
+  if (view === next && !selectedStory) return;
+  selectedStory = undefined;
+  expandedQueueId = undefined;
+  if (next !== 'queue') clearFinished();
   view = next;
   setNotice('');
   render();
 }
 
+function isRead(item) {
+  return item.read === true;
+}
+
+function renderReadActions(item, descriptionId) {
+  const read = isRead(item);
+  const actions = element('div', 'read-actions');
+  const status = element('span', read ? 'read-state' : 'read-state unread', read ? 'Read' : 'Unread');
+  status.id = `read-state-${item.id}`;
+  const control = button(read ? 'Mark as unread' : 'Mark as read');
+  control.id = `read-status-${item.id}`;
+  control.disabled = activeMutations.has(item.id);
+  control.setAttribute('aria-describedby', `${descriptionId} ${status.id}`);
+  control.addEventListener('click', async () => {
+    if (activeMutations.has(item.id)) return;
+    const origin = view;
+    const hadFocus = document.activeElement === control;
+    const row = control.closest('.queue-item');
+    const nextControl = row?.nextElementSibling?.querySelector('.read-actions button');
+    const previousControl = row?.previousElementSibling?.querySelector('.read-actions button');
+    activeMutations.add(item.id);
+    control.disabled = true;
+    try {
+      const saved = await desk.update(item.id, { read: !read }, item.version);
+      const displayed = items.find(candidate => candidate.id === item.id);
+      if (displayed && saved?.version > displayed.version) {
+        onChange(items.map(candidate => candidate.id === item.id ? saved : candidate));
+      }
+      setNotice(read ? 'Marked as unread.' : 'Marked as read.');
+    } catch (error) {
+      setNotice(mutationMessage(error, 'The read status could not be saved. Try again.'));
+    } finally {
+      activeMutations.delete(item.id);
+      const restoreFocus = hadFocus && view === origin && document.activeElement === document.body;
+      render();
+      if (restoreFocus) {
+        const target = document.getElementById(control.id)
+          ?? document.getElementById(nextControl?.id)
+          ?? document.getElementById(previousControl?.id)
+          ?? main.querySelector('#desk-view-heading');
+        target?.focus();
+      }
+    }
+  });
+  actions.append(status, control);
+  return actions;
+}
+
+function openStory(id) {
+  expandedQueueId = undefined;
+  selectedStory = id;
+  setNotice('');
+  render();
+  main.querySelector('#story-headline')?.focus();
+}
+
 function changeStory(offset, fromButton = false) {
-  const briefs = activeBriefs();
+  const briefs = readingItems().filter(isReady);
   const current = briefs.findIndex(item => item.id === selectedStory);
   const next = briefs[current + offset];
   if (!next) return;
@@ -252,6 +310,10 @@ function renderFollowUps(item) {
     input.disabled = activeMutations.has(item.id);
     input.id = `follow-up-${index}`;
     input.addEventListener('change', async () => {
+      if (activeMutations.has(item.id)) {
+        input.checked = followUp.done === true;
+        return;
+      }
       const focusId = input.id;
       activeMutations.add(item.id);
       list.querySelectorAll('input').forEach(checkbox => { checkbox.disabled = true; });
@@ -265,7 +327,7 @@ function renderFollowUps(item) {
         setNotice(mutationMessage(error, 'The follow-up could not be saved.'));
       } finally {
         activeMutations.delete(item.id);
-        const restoreFocus = view === 'briefs' && selectedStory === item.id
+        const restoreFocus = selectedStory === item.id
           && (!document.activeElement || document.activeElement === document.body);
         render();
         if (restoreFocus) document.getElementById(focusId)?.focus({ preventScroll: true });
@@ -377,7 +439,7 @@ function renderDiscussion(item) {
     } finally {
       activeMutations.delete(item.id);
       const restoreFocus = (!document.activeElement || document.activeElement === document.body)
-        && (view === 'briefs' ? selectedStory === item.id : expandedQueueId === item.id);
+        && (selectedStory === item.id || expandedQueueId === item.id);
       render();
       if (restoreFocus) main.querySelector('#comment-text')?.focus({ preventScroll: true });
     }
@@ -432,7 +494,7 @@ function renderArticle(item) {
 
 function renderBlank(title, explanation, showAdd = true) {
   const blank = element('section', 'blank-state');
-  blank.append(element('h1', '', title), element('p', '', explanation));
+  blank.append(viewHeading(title), element('p', '', explanation));
   if (showAdd) {
     const add = button('Add a source', 'button primary');
     add.addEventListener('click', openSubmit);
@@ -441,21 +503,28 @@ function renderBlank(title, explanation, showAdd = true) {
   return blank;
 }
 
-function renderBriefs(briefs) {
-  if (!briefs.length) {
+function viewHeading(title) {
+  const heading = element('h1', '', title);
+  heading.id = 'desk-view-heading';
+  heading.tabIndex = -1;
+  return heading;
+}
+
+function renderStory(briefs, position) {
+  const toolbar = element('div', 'reading-toolbar');
+  const back = button(`Back to ${viewTitles[view]}`);
+  back.addEventListener('click', () => {
+    const previousId = selectedStory;
     selectedStory = undefined;
-    main.replaceChildren(renderBlank('No briefs yet', 'Finished briefs appear here after your Dot completes an investigation.'));
-    return;
-  }
-  let position = briefs.findIndex(item => item.id === selectedStory);
-  if (position < 0) position = 0;
-  selectedStory = briefs[position].id;
+    setNotice('');
+    render();
+    const target = document.getElementById(`open-story-${previousId}`) ?? main.querySelector('#desk-view-heading');
+    target?.focus();
+  });
+  toolbar.append(back, renderReadActions(briefs[position], 'story-headline'));
   const article = renderArticle(briefs[position]);
-  if (briefs.length > 1) main.replaceChildren(renderNavigator(position, briefs.length), article);
-  else {
-    article.classList.add('story-single');
-    main.replaceChildren(article);
-  }
+  if (briefs.length > 1) main.replaceChildren(toolbar, renderNavigator(position, briefs.length), article);
+  else main.replaceChildren(toolbar, article);
 }
 
 function appendQueueField(list, label, value) {
@@ -467,32 +536,37 @@ function appendQueueField(list, label, value) {
   list.append(row);
 }
 
-function renderQueueEntry(item) {
+function renderEntry(item) {
+  const ready = isReady(item);
   const row = element('li', 'queue-item');
-  const isExpanded = item.id === expandedQueueId;
   const summary = element('div', 'queue-summary');
   const entry = element('div', 'queue-entry');
   const heading = element('h2');
-  const disclosure = button(item.title || 'Untitled submission', '');
-  disclosure.id = `queue-entry-${item.id}`;
+  const disclosure = button(ready ? item.headline : item.title || 'Untitled submission', '');
+  disclosure.id = `${ready ? 'open-story' : 'queue-entry'}-${item.id}`;
+  const isExpanded = !ready && item.id === expandedQueueId;
   const panelId = `queue-detail-${item.id}`;
-  disclosure.setAttribute('aria-expanded', String(isExpanded));
-  disclosure.setAttribute('aria-controls', panelId);
-  disclosure.addEventListener('click', () => {
-    expandedQueueId = isExpanded ? undefined : item.id;
-    render();
-    document.getElementById(disclosure.id)?.focus({ preventScroll: true });
-  });
+  if (ready) disclosure.addEventListener('click', () => openStory(item.id));
+  else {
+    disclosure.setAttribute('aria-expanded', String(isExpanded));
+    disclosure.setAttribute('aria-controls', panelId);
+    disclosure.addEventListener('click', () => {
+      expandedQueueId = isExpanded ? undefined : item.id;
+      render();
+      document.getElementById(disclosure.id)?.focus({ preventScroll: true });
+    });
+  }
   heading.append(disclosure);
   entry.append(heading);
-  const date = dateElement(item.createdAt, 'queue-time');
+  const date = dateElement(item.briefDate || item.createdAt, 'queue-time');
   const labels = element('p', 'queue-time');
-  if (item.sample) labels.append('Sample lead');
+  if (item.sample) labels.append(ready ? 'Sample brief' : 'Sample lead');
   if (item.sample && date) labels.append(' · ');
   if (date) labels.append(date);
   if (labels.childNodes.length) entry.append(labels);
-  summary.append(entry, element('span', 'queue-state', statusLabel(item.status)));
-  row.append(summary);
+  summary.append(entry, element('span', 'queue-state', ready ? 'Brief ready' : statusLabel(item.status)));
+  row.append(summary, renderReadActions(item, disclosure.id));
+  if (ready) return row;
   if (!isExpanded) {
     const closed = element('div');
     closed.id = panelId;
@@ -510,6 +584,12 @@ function renderQueueEntry(item) {
   appendQueueField(fields, 'Investigation update', item.issue);
   if (fields.childElementCount) panel.append(fields);
   panel.append(renderDiscussion(item));
+  if (view === 'queue') panel.append(renderRemove(item));
+  row.append(panel);
+  return row;
+}
+
+function renderRemove(item) {
   const remove = button('Remove from queue', 'queue-remove');
   remove.addEventListener('click', async () => {
     if (activeMutations.has(item.id) || !window.confirm('Remove this submission from the queue?')) return;
@@ -521,7 +601,7 @@ function renderQueueEntry(item) {
       expandedQueueId = undefined;
       render();
       setNotice('Submission removed.');
-      main.querySelector('#queue-title')?.focus({ preventScroll: true });
+      main.querySelector('#desk-view-heading')?.focus({ preventScroll: true });
     } catch (error) {
       setNotice(mutationMessage(error, 'The submission could not be removed.'));
     } finally {
@@ -529,23 +609,23 @@ function renderQueueEntry(item) {
       remove.disabled = false;
     }
   });
-  panel.append(remove);
-  row.append(panel);
-  return row;
+  return remove;
 }
 
-function renderQueue(queue) {
-  if (!queue.length) {
-    main.replaceChildren(renderBlank('Queue is empty', 'Add a link, article text or note to begin an investigation.'));
+function renderEntries(entries) {
+  if (!entries.length) {
+    const [title, explanation, showAdd] = {
+      inbox: ['Inbox is clear', 'Unread briefs and submissions appear here. Open History to see all entries.', false],
+      history: ['No entries yet', 'Add a source to start your briefing history.', true],
+      queue: ['Queue is empty', 'Add a link, article text or note to begin an investigation.', true],
+    }[view];
+    main.replaceChildren(renderBlank(title, explanation, showAdd));
     return;
   }
   const page = element('section', 'queue-page');
-  const heading = element('h1', '', 'Queue');
-  heading.id = 'queue-title';
-  heading.tabIndex = -1;
   const list = element('ul', 'queue-list');
-  for (const item of queue) list.append(renderQueueEntry(item));
-  page.append(heading, list);
+  for (const item of entries) list.append(renderEntry(item));
+  page.append(viewHeading(viewTitles[view]), list);
   main.replaceChildren(page);
 }
 
@@ -558,12 +638,18 @@ function render() {
     ? [activeElement.selectionStart, activeElement.selectionEnd]
     : null;
   queueCount.textContent = queue.length ? ` (${queue.length})` : '';
-  for (const [tab, current] of [[briefsTab, view === 'briefs'], [queueTab, view === 'queue']]) {
-    if (current) tab.setAttribute('aria-current', 'page');
+  for (const [name, tab] of Object.entries(viewTabs)) {
+    if (name === view) tab.setAttribute('aria-current', 'page');
     else tab.removeAttribute('aria-current');
   }
-  if (view === 'briefs') renderBriefs(activeBriefs());
-  else renderQueue(queue);
+  const entries = view === 'queue' ? queue : readingItems();
+  const briefs = selectedStory ? entries.filter(isReady) : [];
+  const position = briefs.findIndex(item => item.id === selectedStory);
+  if (position >= 0) renderStory(briefs, position);
+  else {
+    selectedStory = undefined;
+    renderEntries(entries);
+  }
   if (focusId) {
     const replacement = document.getElementById(focusId);
     replacement?.focus({ preventScroll: true });
@@ -603,15 +689,15 @@ function openSubmit() {
   submitForm.elements.title.focus();
 }
 
-briefsTab.addEventListener('click', () => setView('briefs'));
-queueTab.addEventListener('click', () => setView('queue'));
+for (const [name, tab] of Object.entries(viewTabs)) {
+  tab.addEventListener('click', () => setView(name));
+}
 openFinished.addEventListener('click', () => {
-  selectedStory = finishedStoryId;
-  view = 'briefs';
+  const finished = items.find(item => item.id === finishedStoryId);
+  if (!finished) return;
+  view = isRead(finished) ? 'history' : 'inbox';
   clearFinished();
-  setNotice('');
-  render();
-  main.querySelector('#story-headline')?.focus();
+  openStory(finished.id);
 });
 addButton.addEventListener('click', openSubmit);
 document.querySelector('#close-submit').addEventListener('click', () => dialog.close());
@@ -643,6 +729,7 @@ submitForm.addEventListener('submit', async event => {
       sourceUrl: url?.href || '',
       submission,
       status: 'queued',
+      read: false,
     });
     expandedQueueId = entry.id;
     view = 'queue';

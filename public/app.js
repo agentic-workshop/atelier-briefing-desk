@@ -19,6 +19,7 @@ const configRoot = new URL('./', import.meta.url);
 const mediaRoot = new URL('./media/', configRoot);
 const sampleSources = new URL('./sample-sources.html', configRoot);
 const commentDrafts = new Map();
+const unconfirmedSubmissions = new Map();
 const consentedImages = new Set();
 const activeMutations = new Set();
 const localDates = new Intl.DateTimeFormat('en', { dateStyle: 'long' });
@@ -747,16 +748,16 @@ submitForm.addEventListener('submit', async event => {
   submitError.textContent = problem;
   submitError.hidden = !problem;
   if (problem) return;
+  const fields = { title, sourceUrl: url?.href || '', submission, status: 'queued', read: false };
+  const draft = JSON.stringify(fields);
+  if (!unconfirmedSubmissions.has(draft)) {
+    unconfirmedSubmissions.set(draft, { id: crypto.randomUUID(), operationId: crypto.randomUUID() });
+  }
   submitButton.disabled = true;
   document.querySelector('#close-submit').disabled = true;
   try {
-    const entry = await desk.create({
-      title,
-      sourceUrl: url?.href || '',
-      submission,
-      status: 'queued',
-      read: false,
-    });
+    const entry = await desk.create(fields, unconfirmedSubmissions.get(draft));
+    unconfirmedSubmissions.delete(draft);
     expandedQueueId = entry.id;
     view = 'queue';
     submitForm.reset();
@@ -764,7 +765,7 @@ submitForm.addEventListener('submit', async event => {
     render();
     setNotice('Added to the investigation queue.');
   } catch {
-    submitError.textContent = 'The entry could not be saved. Your draft is still here.';
+    submitError.textContent = 'The desk could not confirm the save. Your draft is still here. Try again to check.';
     submitError.hidden = false;
   } finally {
     submitButton.disabled = false;
